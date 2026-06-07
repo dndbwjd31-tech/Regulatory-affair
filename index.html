@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인스타 콘텐츠 마케팅 AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+
+    header {
+      background: linear-gradient(135deg, #e040fb, #7c4dff);
+      color: white;
+      padding: 24px 32px;
+    }
+    header h1 { font-size: 1.6rem; }
+    header p { margin-top: 4px; opacity: 0.85; font-size: 0.95rem; }
+
+    .container { max-width: 900px; margin: 32px auto; padding: 0 16px; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 16px; color: #555; }
+
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; color: #444; }
+
+    input[type="text"], input[type="password"], textarea {
+      width: 100%; padding: 10px 14px; border: 1px solid #ddd;
+      border-radius: 8px; font-size: 0.95rem; outline: none;
+      transition: border 0.2s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus {
+      border-color: #7c4dff;
+    }
+    textarea { resize: vertical; }
+
+    .img-preview { margin-top: 12px; }
+    .img-preview img { max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid #eee; }
+
+    .upload-area {
+      border: 2px dashed #ccc; border-radius: 8px; padding: 20px;
+      text-align: center; cursor: pointer; transition: border 0.2s;
+    }
+    .upload-area:hover { border-color: #7c4dff; }
+    .upload-area input { display: none; }
+    .upload-area span { color: #888; font-size: 0.9rem; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+    .btn-generate {
+      width: 100%; padding: 14px; background: linear-gradient(135deg, #e040fb, #7c4dff);
+      color: white; border: none; border-radius: 10px; font-size: 1.05rem;
+      font-weight: 700; cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-generate:hover { opacity: 0.9; }
+    .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result-section { display: none; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 8px 16px; border: 1px solid #ddd; border-radius: 20px;
+      background: white; cursor: pointer; font-size: 0.9rem; transition: all 0.2s;
+    }
+    .tab-btn.active { background: #7c4dff; color: white; border-color: #7c4dff; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .result-box {
+      background: #f9f9f9; border: 1px solid #eee; border-radius: 8px;
+      padding: 16px; white-space: pre-wrap; font-size: 0.92rem; line-height: 1.7;
+      min-height: 120px;
+    }
+
+    .btn-copy {
+      margin-top: 10px; padding: 8px 18px; background: #fff;
+      border: 1px solid #7c4dff; color: #7c4dff; border-radius: 8px;
+      cursor: pointer; font-size: 0.88rem; transition: all 0.2s;
+    }
+    .btn-copy:hover { background: #7c4dff; color: white; }
+
+    .btn-reset {
+      margin-top: 12px; width: 100%; padding: 10px;
+      background: white; border: 1px solid #ccc; border-radius: 8px;
+      cursor: pointer; font-size: 0.95rem; color: #666;
+    }
+    .btn-reset:hover { border-color: #999; }
+
+    .spinner {
+      display: none; text-align: center; padding: 32px;
+      font-size: 1rem; color: #7c4dff;
+    }
+    .spinner::before {
+      content: ''; display: block; width: 40px; height: 40px;
+      border: 4px solid #eee; border-top-color: #7c4dff;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      background: #fff3f3; border: 1px solid #f5c6c6;
+      border-radius: 8px; padding: 12px 16px; color: #c0392b;
+      margin-top: 12px; display: none; font-size: 0.9rem;
+    }
+
+    .api-toggle { font-size: 0.82rem; color: #888; margin-top: 6px; cursor: pointer; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📱 인스타 콘텐츠 마케팅 AI</h1>
+  <p>상품 정보를 입력하면 바이럴 전략 · 영상 스크립트 · 캡션 · 해시태그를 자동 생성합니다.</p>
+</header>
+
+<div class="container">
+
+  <!-- API 키 입력 -->
+  <div class="card">
+    <h2>🔑 Groq API 키</h2>
+    <label for="apiKey">API 키 입력</label>
+    <input type="password" id="apiKey" placeholder="gsk_..." />
+    <span class="api-toggle" onclick="toggleApiVisibility()">키 보기/숨기기</span>
+  </div>
+
+  <!-- 입력 섹션 -->
+  <div class="card">
+    <h2>1️⃣ 상품 정보 입력</h2>
+    <div class="grid">
+      <div>
+        <label>상품 사진 (선택)</label>
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept="image/jpeg,image/png" onchange="previewImage(event)" />
+          <span>클릭해서 JPG / PNG 업로드<br/>(최대 5MB)</span>
+        </div>
+        <div class="img-preview" id="imgPreview"></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="productDesc">상품 설명 *</label>
+          <textarea id="productDesc" rows="5"
+            placeholder="상품명, 주요 특징, 가격대, 차별점 등&#10;예) 프리미엄 유기농 초콜릿, 카카오 70%, 방부제 없음, 1만원대"></textarea>
+        </div>
+        <div>
+          <label for="targetCustomer">타겟 고객 정보 *</label>
+          <textarea id="targetCustomer" rows="3"
+            placeholder="연령대, 성별, 관심사, 구매 동기 등&#10;예) 30대 직장 여성, 건강식 관심, SNS 활동 활발"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <br/>
+    <button class="btn-generate" onclick="generate()">✨ 콘텐츠 생성하기</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- 로딩 -->
+  <div class="spinner" id="spinner">AI가 콘텐츠를 생성 중입니다...</div>
+
+  <!-- 결과 섹션 -->
+  <div class="card result-section" id="resultSection">
+    <h2>2️⃣ 생성 결과</h2>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab(this,'viral')">📊 바이럴 전략</button>
+      <button class="tab-btn" onclick="showTab(this,'script')">🎬 영상 스크립트</button>
+      <button class="tab-btn" onclick="showTab(this,'caption')">✍️ 캡션</button>
+      <button class="tab-btn" onclick="showTab(this,'hashtag')">#️⃣ 해시태그</button>
+      <button class="tab-btn" onclick="showTab(this,'images')">📸 상품 사진</button>
+      <button class="tab-btn" onclick="showTab(this,'all')">📋 전체 복사</button>
+    </div>
+
+    <div class="tab-content active" id="tab-viral">
+      <div class="result-box" id="result-viral"></div>
+      <button class="btn-copy" onclick="copyText('result-viral')">복사하기</button>
+    </div>
+    <div class="tab-content" id="tab-script">
+      <div class="result-box" id="result-script"></div>
+      <button class="btn-copy" onclick="copyText('result-script')">복사하기</button>
+    </div>
+    <div class="tab-content" id="tab-caption">
+      <div class="result-box" id="result-caption"></div>
+      <button class="btn-copy" onclick="copyText('result-caption')">복사하기</button>
+    </div>
+    <div class="tab-content" id="tab-hashtag">
+      <div class="result-box" id="result-hashtag"></div>
+      <button class="btn-copy" onclick="copyText('result-hashtag')">복사하기</button>
+    </div>
+    <div class="tab-content" id="tab-images">
+      <p style="color:#888;font-size:0.85rem;margin-bottom:16px;">아래 프롬프트를 복사해서 Midjourney, DALL-E, Firefly 등에 붙여넣으세요!</p>
+      <div id="image-prompts-list"></div>
+    </div>
+    <div class="tab-content" id="tab-all">
+      <div class="result-box" id="result-all"></div>
+      <button class="btn-copy" onclick="copyText('result-all')">전체 복사하기</button>
+    </div>
+
+    <button class="btn-reset" onclick="resetResult()">🔄 다시 생성</button>
+  </div>
+
+</div>
+
+<script>
+  let imageBase64 = null;
+  let imageMimeType = null;
+
+  function toggleApiVisibility() {
+    const el = document.getElementById('apiKey');
+    el.type = el.type === 'password' ? 'text' : 'password';
+  }
+
+  function previewImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      alert('파일 크기가 5MB를 초과합니다.');
+      return;
+    }
+    imageMimeType = file.type;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imageBase64 = ev.target.result.split(',')[1];
+      document.getElementById('imgPreview').innerHTML =
+        `<img src="${ev.target.result}" alt="상품 사진" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function buildPrompt(productDesc, targetCustomer) {
+    return `당신은 인스타그램/틱톡 마케팅 전문가입니다.
+
+[입력 정보]
+- 상품 설명: ${productDesc}
+- 타겟 고객: ${targetCustomer}
+
+[요청]
+1. 이 상품이 바이럴될 수 있는 이유를 3~5줄로 분석하세요.
+2. 20~30초 인스타 릴스 영상 스크립트를 작성하세요. (자막 포함, 오프닝 훅 → 상품 소개 → CTA 구조)
+3. 인스타 피드 게시글용 캡션을 작성하세요. (150~300자, 감정+정보+신뢰도 포함)
+4. 타겟 고객이 검색할 법한 해시태그를 15~30개 제시하세요.
+5. 이 상품의 인스타그램 홍보용 이미지 생성을 위한 영문 프롬프트 4개를 작성하세요. 각각 정면샷, 측면샷, 라이프스타일샷, 클로즈업샷으로 구성하고, "professional product photography, high quality, instagram style," 로 시작하세요.
+
+[출력 형식 — 아래 형식을 정확히 지켜주세요]
+---
+## 바이럴 전략
+(분석 내용)
+
+## 영상 스크립트
+(스크립트 — 00초 형식으로 타임스탬프 포함)
+
+## 캡션
+(캡션 텍스트)
+
+## 해시태그
+#해시태그1 #해시태그2 ...
+
+## 이미지 프롬프트
+1. (정면샷 영문 프롬프트)
+2. (측면샷 영문 프롬프트)
+3. (라이프스타일샷 영문 프롬프트)
+4. (클로즈업샷 영문 프롬프트)
+---`;
+  }
+
+  async function generate() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const productDesc = document.getElementById('productDesc').value.trim();
+    const targetCustomer = document.getElementById('targetCustomer').value.trim();
+    const errorEl = document.getElementById('errorMsg');
+
+    errorEl.style.display = 'none';
+
+    if (!apiKey) { showError('API 키를 입력해주세요.'); return; }
+    if (!productDesc) { showError('상품 설명을 입력해주세요.'); return; }
+    if (!targetCustomer) { showError('타겟 고객 정보를 입력해주세요.'); return; }
+
+    document.querySelector('.btn-generate').disabled = true;
+    document.getElementById('spinner').style.display = 'block';
+    document.getElementById('resultSection').style.display = 'none';
+
+    const prompt = buildPrompt(productDesc, targetCustomer);
+
+    const body = {
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.8,
+    };
+
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || `API 오류 (${res.status})`);
+      }
+
+      const data = await res.json();
+      const rawText = data.choices?.[0]?.message?.content || '';
+
+      parsAndShow(rawText);
+
+    } catch (err) {
+      showError('오류: ' + err.message);
+    } finally {
+      document.querySelector('.btn-generate').disabled = false;
+      document.getElementById('spinner').style.display = 'none';
+    }
+  }
+
+  function parsAndShow(raw) {
+    const sections = { '바이럴 전략': '', '영상 스크립트': '', '캡션': '', '해시태그': '', '이미지 프롬프트': '' };
+    let current = null;
+    for (const line of raw.split('\n')) {
+      const stripped = line.trim();
+      if (stripped.startsWith('## ')) {
+        const heading = stripped.slice(3).trim();
+        current = sections.hasOwnProperty(heading) ? heading : null;
+      } else if (current !== null) {
+        sections[current] += line + '\n';
+      }
+    }
+
+    document.getElementById('result-viral').textContent = sections['바이럴 전략'].trim();
+    document.getElementById('result-script').textContent = sections['영상 스크립트'].trim();
+    document.getElementById('result-caption').textContent = sections['캡션'].trim();
+    document.getElementById('result-hashtag').textContent = sections['해시태그'].trim();
+    document.getElementById('result-all').textContent = raw.trim();
+
+    generateImages(sections['이미지 프롬프트'].trim());
+
+    document.getElementById('resultSection').style.display = 'block';
+    const firstBtn = document.querySelector('.tab-btn');
+    showTab(firstBtn, 'viral');
+    document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function generateImages(promptSection) {
+    const container = document.getElementById('image-prompts-list');
+    container.innerHTML = '';
+
+    const labels = ['📸 정면샷', '📸 측면샷', '📸 라이프스타일샷', '📸 클로즈업샷'];
+
+    const lines = promptSection.split('\n')
+      .map(l => l.trim())
+      .filter(l => /^\d[\.\)]/.test(l))
+      .map(l => l.replace(/^\d[\.\)]\s*/, '').trim())
+      .filter(l => l.length > 0);
+
+    if (lines.length === 0) {
+      container.innerHTML = '<p style="color:#aaa;padding:16px;">프롬프트를 생성하지 못했어요. 다시 생성해보세요.</p>';
+      return;
+    }
+
+    lines.slice(0, 4).forEach((prompt, i) => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#f9f9f9;border:1px solid #eee;border-radius:10px;padding:14px;margin-bottom:12px;';
+      card.innerHTML = `
+        <div style="font-size:0.85rem;font-weight:700;color:#7c4dff;margin-bottom:8px;">${labels[i] || '사진 ' + (i+1)}</div>
+        <div style="font-size:0.9rem;color:#333;line-height:1.6;word-break:break-all;" id="prompt-text-${i}">${prompt}</div>
+        <button onclick="copyPrompt(${i})" style="margin-top:10px;padding:6px 14px;background:#fff;border:1px solid #7c4dff;color:#7c4dff;border-radius:8px;cursor:pointer;font-size:0.85rem;">복사하기</button>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function copyPrompt(i) {
+    const text = document.getElementById('prompt-text-' + i).textContent;
+    navigator.clipboard.writeText(text).then(() => alert('복사됐어요!'));
+  }
+
+  function showTab(btn, name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function copyText(id) {
+    const text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      alert('복사됐어요!');
+    });
+  }
+
+  function resetResult() {
+    document.getElementById('resultSection').style.display = 'none';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = '⚠️ ' + msg;
+    el.style.display = 'block';
+  }
+</script>
+</body>
+</html>
